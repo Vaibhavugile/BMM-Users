@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "406243550899",
+    "project_id": "medrent-5d771",
+    "storage_bucket": "medrent-5d771.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:406243550899:android:bb30a88739a20082c7b2c6",
+        "android_client_info": {
+          "package_name": "com.bmmworkforce.driverapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDohasuigtUvY_LbLBWOg6r0w40z7krCB0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:406243550899:android:59d8bf6d07b30fc8c7b2c6",
+        "android_client_info": {
+          "package_name": "com.example.driver_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDohasuigtUvY_LbLBWOg6r0w40z7krCB0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:406243550899:android:d1d286f2c6aa0d73c7b2c6",
+        "android_client_info": {
+          "package_name": "com.example.healthcare_customer_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDohasuigtUvY_LbLBWOg6r0w40z7krCB0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
