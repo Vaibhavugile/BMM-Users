@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'edit_profile_screen.dart';
+
 class ProfileScreen extends StatelessWidget {
   ProfileScreen({super.key});
 
@@ -19,7 +21,6 @@ class ProfileScreen extends StatelessWidget {
               .doc(user?.uid)
               .snapshots(),
           builder: (context, snapshot) {
-
             if (!snapshot.hasData) {
               return const Center(
                 child: CircularProgressIndicator(),
@@ -27,7 +28,11 @@ class ProfileScreen extends StatelessWidget {
             }
 
             final data =
-                snapshot.data!.data() as Map<String, dynamic>? ?? {};
+                snapshot.data!.data()
+                    as Map<String, dynamic>? ??
+                    {};
+
+            final photoUrl = data["photoUrl"];
 
             return ListView(
               children: [
@@ -50,18 +55,26 @@ class ProfileScreen extends StatelessWidget {
                   child: Column(
                     children: [
 
-                      const CircleAvatar(
+                      /// PROFILE PHOTO
+                      CircleAvatar(
                         radius: 42,
                         backgroundColor: Colors.white,
-                        child: Icon(
-                          Icons.person,
-                          size: 40,
-                          color: Color(0xFF1E88E5),
-                        ),
+                        backgroundImage:
+                            photoUrl != null
+                                ? NetworkImage(photoUrl)
+                                : null,
+                        child: photoUrl == null
+                            ? const Icon(
+                                Icons.person,
+                                size: 40,
+                                color: Color(0xFF1E88E5),
+                              )
+                            : null,
                       ),
 
                       const SizedBox(height: 12),
 
+                      /// NAME
                       Text(
                         data["name"] ?? "Customer",
                         style: const TextStyle(
@@ -73,6 +86,7 @@ class ProfileScreen extends StatelessWidget {
 
                       const SizedBox(height: 4),
 
+                      /// PHONE
                       Text(
                         user?.phoneNumber ?? "",
                         style: const TextStyle(
@@ -85,7 +99,7 @@ class ProfileScreen extends StatelessWidget {
 
                 const SizedBox(height: 20),
 
-                /// ================= INFO CARD =================
+                /// ================= PERSONAL INFO =================
                 profileCard(
                   title: "Personal Info",
                   children: [
@@ -99,6 +113,11 @@ class ProfileScreen extends StatelessWidget {
                       data["email"] ?? "Not added",
                       Icons.email_outlined,
                     ),
+                    profileTile(
+                      "Phone",
+                      user?.phoneNumber ?? "",
+                      Icons.phone_outlined,
+                    ),
                   ],
                 ),
 
@@ -108,7 +127,8 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     profileTile(
                       "Delivery Address",
-                      data["address"] ?? "Add your address",
+                      data["address"] ??
+                          "Add your address",
                       Icons.location_on_outlined,
                     ),
                   ],
@@ -119,34 +139,36 @@ class ProfileScreen extends StatelessWidget {
                   title: "Account",
                   children: [
 
+                    /// EDIT PROFILE
                     actionTile(
                       "Edit Profile",
                       Icons.edit,
-                      () {},
-                    ),
-
-                    actionTile(
-                      "My Orders",
-                      Icons.receipt_long,
                       () {
-                        Navigator.pushNamed(
-                            context, "/orders");
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                EditProfileScreen(
+                                  existingData: data,
+                                ),
+                          ),
+                        );
                       },
                     ),
 
-                    actionTile(
-                      "Support",
-                      Icons.support_agent,
-                      () {},
-                    ),
-
+                    /// LOGOUT
                     actionTile(
                       "Logout",
                       Icons.logout,
                       () async {
-                        await FirebaseAuth.instance.signOut();
+                        await FirebaseAuth.instance
+                            .signOut();
+
                         Navigator.popUntil(
-                            context, (route) => route.isFirst);
+                          context,
+                          (route) =>
+                              route.isFirst,
+                        );
                       },
                       isLogout: true,
                     ),
@@ -169,15 +191,16 @@ class ProfileScreen extends StatelessWidget {
     required List<Widget> children,
   }) {
     return Container(
-      margin:
-          const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      margin: const EdgeInsets.symmetric(
+          horizontal: 18, vertical: 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.withOpacity(0.08),
+            color:
+                Colors.blue.withOpacity(0.08),
             blurRadius: 14,
             spreadRadius: 4,
           )
@@ -204,11 +227,15 @@ class ProfileScreen extends StatelessWidget {
   /// ================= INFO TILE =================
 
   Widget profileTile(
-      String title, String value, IconData icon) {
+      String title,
+      String value,
+      IconData icon) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(icon,
-          color: const Color(0xFF1E88E5)),
+      leading: Icon(
+        icon,
+        color: const Color(0xFF1E88E5),
+      ),
       title: Text(title),
       subtitle: Text(value),
     );
@@ -233,12 +260,16 @@ class ProfileScreen extends StatelessWidget {
       title: Text(
         title,
         style: TextStyle(
-          color: isLogout ? Colors.red : null,
+          color: isLogout
+              ? Colors.red
+              : null,
           fontWeight: FontWeight.w500,
         ),
       ),
-      trailing: const Icon(Icons.arrow_forward_ios,
-          size: 14),
+      trailing: const Icon(
+        Icons.arrow_forward_ios,
+        size: 14,
+      ),
       onTap: onTap,
     );
   }

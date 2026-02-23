@@ -43,6 +43,8 @@ dependencies:
   pdf: ^3.11.3
 
   url_launcher: ^6.3.2
+  image_picker: ^1.2.1
+  firebase_storage: ^11.6.5
 
 dev_dependencies:
   flutter_test:

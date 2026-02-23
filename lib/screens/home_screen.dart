@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'order_details_screen.dart';
+import 'nursing_order_details_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   HomeScreen({super.key});
@@ -24,6 +25,9 @@ class HomeScreen extends StatelessWidget {
     return phone;
   }
 
+  String fmtCurrency(num v) =>
+      "₹ ${v.toStringAsFixed(0)}";
+
   @override
   Widget build(BuildContext context) {
     final localPhone =
@@ -31,12 +35,11 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F9FF),
-
       body: SafeArea(
         child: Column(
           children: [
 
-            /// ================= PREMIUM HEADER =================
+            /// ================= HEADER =================
             Container(
               padding: const EdgeInsets.all(20),
               decoration: const BoxDecoration(
@@ -99,8 +102,7 @@ class HomeScreen extends StatelessWidget {
             /// ================= BODY =================
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 18),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: ListView(
                   children: [
 
@@ -148,23 +150,17 @@ class HomeScreen extends StatelessWidget {
 
                     const SizedBox(height: 12),
 
-                    /// 🔥 UPDATED STREAM
+                    /// EQUIPMENT ORDERS
                     StreamBuilder<QuerySnapshot>(
                       stream: FirebaseFirestore
                           .instance
                           .collection("orders")
                           .where("customerPhone",
-                              isEqualTo:
-                                  localPhone)
+                              isEqualTo: localPhone)
                           .where("status",
-                              whereIn: [
-                                "active",
-                                "assigned"
-                              ])
+                              whereIn: ["active", "assigned"])
                           .snapshots(),
-
-                      builder:
-                          (context, snapshot) {
+                      builder: (context, snapshot) {
                         if (!snapshot.hasData) {
                           return const Center(
                               child:
@@ -174,41 +170,66 @@ class HomeScreen extends StatelessWidget {
                         final orders =
                             snapshot.data!.docs;
 
-                        if (orders.isEmpty) {
-                          return const Padding(
-                            padding:
-                                EdgeInsets.only(
-                                    top: 10),
-                            child: Text(
-                              "No active orders",
-                              style: TextStyle(
-                                  color:
-                                      Colors.grey),
-                            ),
-                          );
-                        }
-
                         return Column(
-                          children:
-                              orders.map((doc) {
-                            final data = doc
-                                    .data()
-                                as Map<String,
-                                    dynamic>;
+                          children: orders.map((doc) {
+                            final data =
+                                doc.data()
+                                    as Map<String, dynamic>;
 
                             return orderCard(
                               context: context,
                               orderId: doc.id,
                               orderNo:
-                                  data["orderNo"] ??
-                                      "",
+                                  data["orderNo"] ?? "",
                               status:
-                                  data["status"] ??
-                                      "",
-                              total: data[
-                                          "totals"]
-                                      ?["total"] ??
-                                  0,
+                                  data["status"] ?? "",
+                              total: (data["totals"]
+                                          ?["total"] ??
+                                      0)
+                                  .toDouble(),
+                              isNursing: false,
+                            );
+                          }).toList(),
+                        );
+                      },
+                    ),
+
+                    /// NURSING ORDERS
+                    StreamBuilder<QuerySnapshot>(
+                      stream: FirebaseFirestore
+                          .instance
+                          .collection("nursingOrders")
+                          .where("customerPhone",
+                              isEqualTo: localPhone)
+                          .where("status",
+                              whereIn: ["active", "assigned"])
+                          .snapshots(),
+                      builder: (context, snapshot) {
+                        if (!snapshot.hasData) {
+                          return const SizedBox();
+                        }
+
+                        final orders =
+                            snapshot.data!.docs;
+
+                        return Column(
+                          children: orders.map((doc) {
+                            final data =
+                                doc.data()
+                                    as Map<String, dynamic>;
+
+                            return orderCard(
+                              context: context,
+                              orderId: doc.id,
+                              orderNo:
+                                  data["orderNo"] ?? "",
+                              status:
+                                  data["status"] ?? "",
+                              total: (data["totals"]
+                                          ?["total"] ??
+                                      0)
+                                  .toDouble(),
+                              isNursing: true,
                             );
                           }).toList(),
                         );
@@ -264,33 +285,32 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  /// ================= PREMIUM ORDER CARD =================
+  /// ================= ORDER CARD =================
 
   Widget orderCard({
     required BuildContext context,
     required String orderId,
     required String orderNo,
     required String status,
-    required num total,
+    required double total,
+    required bool isNursing,
   }) {
     Color statusColor = Colors.orange;
 
-    if (status == "active")
-      statusColor = Colors.green;
-    if (status == "completed")
-      statusColor = Colors.grey;
-    if (status == "cancelled")
-      statusColor = Colors.red;
+    if (status == "active") statusColor = Colors.green;
+    if (status == "completed") statusColor = Colors.grey;
+    if (status == "cancelled") statusColor = Colors.red;
 
     return InkWell(
-      borderRadius:
-          BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(20),
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) =>
-                OrderDetailsScreen(
+            builder: (_) => isNursing
+                ? NursingOrderDetailsScreen(
+                    orderId: orderId)
+                : OrderDetailsScreen(
                     orderId: orderId),
           ),
         );
@@ -310,15 +330,13 @@ class HomeScreen extends StatelessWidget {
                   .withOpacity(0.08),
               blurRadius: 14,
               spreadRadius: 4,
-              offset:
-                  const Offset(0, 6),
+              offset: const Offset(0, 6),
             )
           ],
         ),
         child: Row(
           children: [
 
-            /// ICON
             Container(
               padding:
                   const EdgeInsets.all(12),
@@ -332,11 +350,12 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
                 borderRadius:
-                    BorderRadius.circular(
-                        14),
+                    BorderRadius.circular(14),
               ),
-              child: const Icon(
-                Icons.receipt_long,
+              child: Icon(
+                isNursing
+                    ? Icons.health_and_safety
+                    : Icons.receipt_long,
                 color: Colors.white,
                 size: 22,
               ),
@@ -344,12 +363,10 @@ class HomeScreen extends StatelessWidget {
 
             const SizedBox(width: 14),
 
-            /// INFO
             Expanded(
               child: Column(
                 crossAxisAlignment:
-                    CrossAxisAlignment
-                        .start,
+                    CrossAxisAlignment.start,
                 children: [
                   Text(
                     orderNo,
@@ -363,32 +380,24 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 6),
                   Container(
                     padding:
-                        const EdgeInsets
-                            .symmetric(
-                      horizontal: 10,
-                      vertical: 3,
-                    ),
+                        const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 3),
                     decoration:
                         BoxDecoration(
                       color: statusColor
-                          .withOpacity(
-                              0.15),
+                          .withOpacity(0.15),
                       borderRadius:
-                          BorderRadius
-                              .circular(
-                                  20),
+                          BorderRadius.circular(
+                              20),
                     ),
                     child: Text(
-                      status
-                          .toUpperCase(),
-                      style:
-                          TextStyle(
-                        color:
-                            statusColor,
+                      status.toUpperCase(),
+                      style: TextStyle(
+                        color: statusColor,
                         fontSize: 11,
                         fontWeight:
-                            FontWeight
-                                .bold,
+                            FontWeight.bold,
                       ),
                     ),
                   ),
@@ -396,7 +405,6 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
 
-            /// TOTAL
             Column(
               crossAxisAlignment:
                   CrossAxisAlignment.end,
@@ -409,7 +417,7 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  "₹ $total",
+                  fmtCurrency(total),
                   style:
                       const TextStyle(
                     fontWeight:

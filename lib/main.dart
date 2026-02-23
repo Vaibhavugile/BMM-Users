@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'screens/my_orders_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/support_screen.dart';
 
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
@@ -62,7 +65,7 @@ class AuthGate extends StatelessWidget {
 
         /// Logged in → Home
         if (snapshot.hasData) {
-          return HomeScreen();
+          return  ProfileScreen();
         }
 
         /// Not logged in → Login

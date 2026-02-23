@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:async/async.dart';
+
 import 'order_details_screen.dart';
+import 'nursing_order_details_screen.dart';
 
 class MyOrdersScreen extends StatefulWidget {
   const MyOrdersScreen({super.key});
@@ -30,6 +33,46 @@ class _MyOrdersScreenState
     }
 
     return phone;
+  }
+
+  /// 🔥 COMBINED ORDERS STREAM
+  Stream<List<Map<String, dynamic>>> allOrdersStream(
+      String phone) async* {
+    final equipmentStream = FirebaseFirestore.instance
+        .collection("orders")
+        .where("customerPhone", isEqualTo: phone)
+        .snapshots();
+
+    final nursingStream = FirebaseFirestore.instance
+        .collection("nursingOrders")
+        .where("customerPhone", isEqualTo: phone)
+        .snapshots();
+
+    await for (final combined in StreamZip([
+      equipmentStream,
+      nursingStream,
+    ])) {
+      final equipment = combined[0].docs.map((d) {
+        return {
+          "id": d.id,
+          "type": "equipment",
+          ...d.data(),
+        };
+      });
+
+      final nursing = combined[1].docs.map((d) {
+        return {
+          "id": d.id,
+          "type": "nursing",
+          ...d.data(),
+        };
+      });
+
+      yield [
+        ...equipment,
+        ...nursing,
+      ];
+    }
   }
 
   @override
@@ -74,18 +117,12 @@ class _MyOrdersScreenState
 
           /// ================= ORDERS LIST =================
           Expanded(
-            child:
-                StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore
-                  .instance
-                  .collection("orders")
-                  .where("customerPhone",
-                      isEqualTo:
-                          localPhone)
-                  .orderBy("createdAt",
-                      descending: true)
-                  .snapshots(),
-
+            child: StreamBuilder<
+                List<
+                    Map<String,
+                        dynamic>>>(
+              stream: allOrdersStream(
+                  localPhone),
               builder:
                   (context, snapshot) {
                 if (!snapshot.hasData) {
@@ -95,24 +132,17 @@ class _MyOrdersScreenState
                 }
 
                 final allOrders =
-                    snapshot.data!.docs;
+                    snapshot.data!;
 
-                /// 🔥 Apply filter
+                /// 🔥 APPLY FILTER
                 final filteredOrders =
                     selectedFilter == "all"
                         ? allOrders
                         : allOrders
-                            .where((doc) {
-                            final data =
-                                doc.data()
-                                    as Map<
-                                        String,
-                                        dynamic>;
-
-                            return data[
-                                    "status"] ==
-                                selectedFilter;
-                          }).toList();
+                            .where((o) =>
+                                o["status"] ==
+                                selectedFilter)
+                            .toList();
 
                 if (filteredOrders
                     .isEmpty) {
@@ -137,28 +167,24 @@ class _MyOrdersScreenState
                           .length,
                   itemBuilder:
                       (context, index) {
-                    final doc =
+                    final o =
                         filteredOrders[
                             index];
-                    final data = doc
-                            .data()
-                        as Map<
-                            String,
-                            dynamic>;
 
                     return orderCard(
                       context: context,
-                      orderId: doc.id,
+                      orderId: o["id"],
                       orderNo:
-                          data["orderNo"] ??
+                          o["orderNo"] ??
                               "",
                       status:
-                          data["status"] ??
+                          o["status"] ??
                               "",
-                      total: data[
+                      total: o[
                                   "totals"]
                               ?["total"] ??
                           0,
+                      type: o["type"],
                     );
                   },
                 );
@@ -221,7 +247,7 @@ class _MyOrdersScreenState
     );
   }
 
-  /// ================= PREMIUM ORDER CARD =================
+  /// ================= ORDER CARD =================
 
   Widget orderCard({
     required BuildContext context,
@@ -229,6 +255,7 @@ class _MyOrdersScreenState
     required String orderNo,
     required String status,
     required num total,
+    required String type,
   }) {
     Color statusColor =
         Colors.orange;
@@ -244,14 +271,27 @@ class _MyOrdersScreenState
       borderRadius:
           BorderRadius.circular(20),
       onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) =>
-                OrderDetailsScreen(
-                    orderId: orderId),
-          ),
-        );
+
+        /// 🔥 NAVIGATION BY TYPE
+        if (type == "nursing") {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) =>
+                  NursingOrderDetailsScreen(
+                      orderId: orderId),
+            ),
+          );
+        } else {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) =>
+                  OrderDetailsScreen(
+                      orderId: orderId),
+            ),
+          );
+        }
       },
       child: Container(
         margin:
@@ -277,6 +317,7 @@ class _MyOrdersScreenState
         child: Row(
           children: [
 
+            /// ICON
             Container(
               padding:
                   const EdgeInsets.all(
@@ -295,8 +336,10 @@ class _MyOrdersScreenState
                         .circular(
                             14),
               ),
-              child: const Icon(
-                Icons.receipt_long,
+              child: Icon(
+                type == "nursing"
+                    ? Icons.health_and_safety
+                    : Icons.receipt_long,
                 color:
                     Colors.white,
                 size: 22,
@@ -306,6 +349,7 @@ class _MyOrdersScreenState
             const SizedBox(
                 width: 14),
 
+            /// INFO
             Expanded(
               child: Column(
                 crossAxisAlignment:
@@ -323,16 +367,33 @@ class _MyOrdersScreenState
                           15,
                     ),
                   ),
+
                   const SizedBox(
                       height: 6),
+
+                  /// TYPE
+                  Text(
+                    type == "nursing"
+                        ? "Nursing Service"
+                        : "Equipment",
+                    style:
+                        const TextStyle(
+                      fontSize: 11,
+                      color:
+                          Colors.grey,
+                    ),
+                  ),
+
+                  const SizedBox(
+                      height: 6),
+
                   Container(
                     padding:
                         const EdgeInsets
                             .symmetric(
                       horizontal:
                           10,
-                      vertical:
-                          3,
+                      vertical: 3,
                     ),
                     decoration:
                         BoxDecoration(
@@ -363,6 +424,7 @@ class _MyOrdersScreenState
               ),
             ),
 
+            /// TOTAL
             Column(
               crossAxisAlignment:
                   CrossAxisAlignment
@@ -370,8 +432,7 @@ class _MyOrdersScreenState
               children: [
                 const Text(
                   "Total",
-                  style:
-                      TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     color:
                         Colors.grey,
